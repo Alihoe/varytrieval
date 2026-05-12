@@ -1,0 +1,10 @@
+numpy==1.24.3
+pandas==2.3.3
+PyYAML==6.0
+requests==2.32.3
+sentence-transformers==5.1.2
+spacy==3.7.5
+spacy-entity-linker==1.0.3
+torch==2.6.0
+transformers==4.57.1
+wordfreq==3.1.1

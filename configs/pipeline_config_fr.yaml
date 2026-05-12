@@ -1,0 +1,115 @@
+data:
+  dataset_profile: "sciweb2026_fr"
+  output_dir: "results"
+
+output:
+  predictions_dir: "results"
+  predictions_file: "predictions_fr.tsv"
+  stats_file: "statistics.json"
+
+preprocessing:
+  query_preprocessing:
+    translation:
+      enabled: true
+      provider: "ollama"
+      model: "translategemma:4b"
+      apply_splits: ["dev"]
+      cache_translations: true
+      save_tsv: true
+      max_retries: 2
+      rules:
+        sciweb2026_de:
+          source_lang: "German"
+          target_lang: "English"
+        sciweb2026_fr:
+          source_lang: "French"
+          target_lang: "English"
+
+data_selection:
+  collection_fields: ["title", "abstract"]
+  query_field: "tweet_text"
+  separator: " [SEP] "
+
+retrieval_chunking:
+  enabled: true
+  overlap_size: 50
+
+execution:
+  inference_split: "dev"
+
+components:
+  quote_detector_fr:
+    enabled: true
+    candidate_reranker:
+      enabled: true
+      model: "Qwen/Qwen3-Embedding-0.6B"
+  journal_detector_fr:
+    enabled: true
+    candidate_reranker:
+      enabled: true
+      model: "Qwen/Qwen3-Embedding-0.6B"
+  author_detector_fr:
+    enabled: true
+    candidate_reranker:
+      enabled: true
+      model: "Qwen/Qwen3-Embedding-0.6B"
+  title_matcher_en:
+    enabled: true
+    candidate_reranker:
+      enabled: true
+      model: "Qwen/Qwen3-Embedding-0.6B"
+  token_similarity_detector:
+    enabled: true
+    mode: "balanced"
+    candidate_reranker:
+      enabled: true
+      model: "Qwen/Qwen3-Embedding-0.6B"
+  named_entity_detector:
+    enabled: true
+    min_linked_query_entities: 2
+    min_shared_entities: 2
+    max_matching_docs: 5
+    max_candidates: 3
+    max_rare_doc_fraction: 0.10
+
+semantic_models:
+  "Qwen/Qwen3-Embedding-0.6B":
+    enabled: false
+    fine_tune: true
+    fine_tune_method: "full"
+    negative_profile: "ten"
+    fine_tuning_source: "sciwebdisc"
+    local_model_path: "models/Qwen3-Embedding-0.6B"
+    local_finetuned_model_path:
+      sciwebdisc: "adapters/ScientificWebDiscourse/Qwen_Qwen3-Embedding-0.6B/finetuned_full_ten"
+      sciwebdisc_traindevtest: "adapters/ScientificWebDiscourseTrainDevTest/Qwen_Qwen3-Embedding-0.6B"
+      all_data: "adapters/AllData/Qwen_Qwen3-Embedding-0.6B/finetuned_full_ten"
+    batch_size: 4
+    min_batch_size: 1
+    max_seq_length: 512
+
+cross_encoder:
+  enabled: true
+  reranker_model: "BAAI/bge-reranker-v2-gemma"
+  local_model_path: "models/bge-reranker-v2-gemma"
+  candidate_depth: 10
+  inference_batch_size: 8
+  max_length: 512
+
+submission_preparer:
+  enabled: true
+  top_k: 5
+  fill_component: "SemanticRetriever_Qwen_Qwen3-Embedding-0.6B"
+
+retrieval:
+  component_order:
+    - "token_similarity_detector"
+    - "author_detector_fr"
+    - "title_matcher_en"
+    - "journal_detector_fr"
+    - "quote_detector_fr"
+    - "named_entity_detector"
+  fallback_component: "SemanticRetriever_Qwen_Qwen3-Embedding-0.6B"
+  top_k: 5
+  candidate_pool_k: 100
+  candidate_top_k: 100
